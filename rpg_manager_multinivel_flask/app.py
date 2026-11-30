@@ -26,18 +26,17 @@ def leer_configuracion(ruta=None):
     cfg.read(ruta, encoding="utf-8")
     return cfg
 
-
 def crear_app(cfg=None, repositorio=None):
-        cfg = cfg or leer_configuracion()
-    repositorio = repositorio or crear_repositorio(cfg)   # aquí se elige el motor
-    service = PersonajeService(repositorio)                # inyección por constructor
+    cfg = cfg or leer_configuracion()
+    repositorio = repositorio or crear_repositorio(cfg)
+    service = PersonajeService(repositorio)
 
     app = Flask(__name__)
     app.json.ensure_ascii = False
-    app.register_blueprint(crear_controlador(service, cfg.get("app", "repositorio")))
+    app.register_blueprint(
+        crear_controlador(service, cfg.get("app", "repositorio"))
+    )
     return app
-
-
 
 if __name__ == "__main__":
     aplicacion = crear_app()

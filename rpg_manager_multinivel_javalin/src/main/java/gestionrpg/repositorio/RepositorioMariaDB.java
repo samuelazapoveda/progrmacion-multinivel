@@ -106,15 +106,39 @@ public class RepositorioMariaDB implements PersonajeRepository {
         }
     }
 
-    @Override
-    public Personaje guardar(Personaje p) {
-        String sql = "INSERT INTO personaje (nombre, id_clase, nivel, vida, ataque, oro, mana, precision_tiro)"
-                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-        try (Connection con = conectar();
-             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            
+   
+@Override
+public Personaje guardar(Personaje p) {
+    String sql = "INSERT INTO personaje (nombre, id_clase, nivel, vida, ataque, oro, mana, precision_tiro)"
+            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+
+    try (Connection con = conectar();
+         PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+
+        ponerCampos(ps, p);
+        ps.executeUpdate();
+
+        try (ResultSet rs = ps.getGeneratedKeys()) {
+            if (rs.next()) {
+                int idGenerado = rs.getInt(1);
+                return buscarPorId(idGenerado);
+            }
         }
+
+        throw new AccesoDatosException(
+                "MariaDB no devolvió el ID del personaje",
+                new SQLException("No se generó una clave para el personaje")
+        );
+
+    } catch (SQLException e) {
+        if (e.getErrorCode() == ERROR_DUPLICADO) {
+            throw new DatoDuplicadoException(p.getNombre(), e);
+        }
+
+        throw new AccesoDatosException("Error guardando personaje", e);
     }
+}
+
 
     @Override
     public Personaje buscarPorId(int id) {
